@@ -14,8 +14,12 @@ echo "###################################"
 echo "#    Creating the GraphDB user    #"
 echo "###################################"
 
-useradd --comment "GraphDB Service User" --create-home --system --shell /bin/bash --user-group graphdb
-echo "User created"
+if id graphdb &>/dev/null; then
+  echo "User already exists"
+else
+  useradd --comment "GraphDB Service User" --create-home --system --shell /bin/bash --user-group graphdb
+  echo "User created"
+fi
 
 echo "######################################"
 echo "#    Creating GraphDB directories    #"
@@ -32,7 +36,7 @@ echo "############################################"
 echo "#    Downloading and installing GraphDB    #"
 echo "############################################"
 
-cd /tmp
+cd /var/tmp
 curl -fsSL -O https://maven.ontotext.com/repository/owlim-releases/com/ontotext/graphdb/graphdb/"${GRAPHDB_VERSION}"/graphdb-"${GRAPHDB_VERSION}"-dist.zip
 
 unzip -qq graphdb-"${GRAPHDB_VERSION}"-dist.zip
@@ -40,8 +44,8 @@ rm graphdb-"${GRAPHDB_VERSION}"-dist.zip
 mv graphdb-"${GRAPHDB_VERSION}" /opt/graphdb-"${GRAPHDB_VERSION}"
 ln -s /opt/graphdb-"${GRAPHDB_VERSION}" /opt/graphdb
 
-mv /tmp/graphdb.env /etc/graphdb/graphdb.env
-mv /tmp/graphdb-cluster-proxy.env /etc/graphdb/graphdb-cluster-proxy.env
+mv /var/tmp/graphdb.env /etc/graphdb/graphdb.env
+mv /var/tmp/graphdb-cluster-proxy.env /etc/graphdb/graphdb-cluster-proxy.env
 
 chown -R graphdb:graphdb /etc/graphdb \
                          /etc/graphdb-cluster-proxy \
@@ -55,8 +59,8 @@ echo "###########################################################"
 echo "#    Configuring systemd for GraphDB and GraphDB proxy    #"
 echo "###########################################################"
 
-mv /tmp/graphdb-cluster-proxy.service /lib/systemd/system/graphdb-cluster-proxy.service
-mv /tmp/graphdb.service /lib/systemd/system/graphdb.service
+mv /var/tmp/graphdb-cluster-proxy.service /lib/systemd/system/graphdb-cluster-proxy.service
+mv /var/tmp/graphdb.service /lib/systemd/system/graphdb.service
 
 systemctl daemon-reload
 systemctl enable graphdb.service
@@ -89,7 +93,7 @@ echo "###################################"
 echo "#    Provisioning Backup Script   #"
 echo "###################################"
 
-mv /tmp/graphdb_backup /usr/bin/graphdb_backup
+mv /var/tmp/graphdb_backup /usr/bin/graphdb_backup
 chmod +x /usr/bin/graphdb_backup
 echo "Backup script is provisioned"
 
