@@ -2,7 +2,7 @@
 
 # This script performs the following tasks:
 # * Sets the timezone to UTC.
-# * Installs necessary tools such as bash-completion, jq, nvme-cli, openjdk-11-jdk, and unzip.
+# * Installs necessary tools such as bash-completion, jq, nvme-cli, temurin-25-jdk, and unzip.
 # * Installs the Azure CLI.
 
 set -euo pipefail
@@ -34,7 +34,7 @@ wget -O - https://packages.adoptium.net/artifactory/api/gpg/key/public | tee /et
 
 # Install Tools
 apt-get -qq -o DPkg::Lock::Timeout=300 update -y
-apt-get -qq -o DPkg::Lock::Timeout=300 install -y bash-completion jq nvme-cli temurin-21-jdk unzip
+apt-get -qq -o DPkg::Lock::Timeout=300 install -y bash-completion jq nvme-cli temurin-25-jdk unzip
 
 echo "##############################"
 echo "#    Installing Azure CLI    #"

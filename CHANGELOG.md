@@ -11,6 +11,7 @@ All notable changes to the Packer template for creating GraphDB Azure VM images 
 - Added a security hardening script that disables modules susceptible to attacks (copy fail, dirty flag)
 - Separated the shell scripts to be in stages (setup, hardening, graphdb)
 - Updated the base image to Ubuntu 26.04 LTS (`ubuntu-26_04-lts`)
+- Updated Java version to temurin-25-jdk
 - Pass the provisioner environment variables as `sudo` arguments, since `sudo-rs` on Ubuntu 25.10+ drops the caller environment even with `-E`
 - Moved provisioned files, provisioner scripts and the GraphDB distribution download from `/tmp` to `/var/tmp`
 - Made the GraphDB user creation idempotent by skipping it when the `graphdb` user already exists
