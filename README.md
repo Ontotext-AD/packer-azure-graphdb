@@ -3,6 +3,12 @@
 This guide explains how to use Packer to create Azure VM Image for GraphDB.
 The Packer configuration in this repository automates the process of installing and configuring GraphDB on an Ubuntu-based VM instance.
 
+## Branches
+
+* `main` – active development for the latest GraphDB version
+* `release/11.x` – maintenance branch for GraphDB 11.x images
+* `release/10.x` – maintenance branch for GraphDB 10.x images
+
 ## Prerequisites
 
 Before you begin, make sure you have the following prerequisites in place:
@@ -39,9 +45,9 @@ Follow these steps to build an AMI for GraphDB using Packer:
     client_id                          = "<your_azure_service_principal_id>"
     client_secret                      = "<your_azure_service_principal_secret>"
     build_location                     = "East US"
-    graphdb_version                    = "10.4.0"
+    graphdb_version                    = "11.0.0"
     gallery_subscription_id            = "<your_azure_image_gallery_subscription_id>"
-    gallery_image_definition           = "10.4.0-x86_64"
+    gallery_image_definition           = "11.0.0-x86_64"
     gallery_resource_group             = "Packer-RG"
     gallery_name                       = "GraphDB"
     gallery_image_replication_regions  = ["North Europe", "UK South"]
@@ -137,4 +143,4 @@ to something else.
 
 ## Support
 
-For questions or issues related to this Packer configuration, please [submit an issue](https://github.com/Ontotext-AD/packer-aws-graphdb/issues).
+For questions or issues related to this Packer configuration, please [submit an issue](https://github.com/Ontotext-AD/packer-azure-graphdb/issues).

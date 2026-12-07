@@ -11,10 +11,11 @@ build {
       "./files/graphdb-cluster-proxy.service",
       "./files/graphdb_backup"
     ]
-    destination = "/tmp/"
+    destination = "/var/tmp/"
   }
 
   provisioner "shell" {
+    remote_folder = "/var/tmp"
     environment_vars = [
       "GRAPHDB_VERSION=${var.graphdb_version}",
     ]
@@ -35,6 +36,7 @@ build {
 
   # https://developer.hashicorp.com/packer/integrations/hashicorp/azure/latest/components/builder/arm#deprovision
   provisioner "shell" {
+    remote_folder   = "/var/tmp"
     execute_command = "chmod +x {{ .Path }}; {{ .Vars }} sudo -E sh '{{ .Path }}'"
     inline = [
       "/usr/sbin/waagent -force -deprovision && export HISTSIZE=0 && sync"
