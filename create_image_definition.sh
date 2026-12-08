@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 
-# This script sets up Azure Shared Image Gallery (SIG) image definition and builds an image using Packer.
-# It checks for a variables file, extracts necessary parameters, constructs an Azure CLI command for image definition creation,
-# executes the command, waits for creation completion,
-# and finally uses Packer to build the image based on the specified variables.
+# This script creates the Azure Shared Image Gallery (SIG) image definitions (x86-64 and arm64) required by the Packer build.
+# It checks for a variables file, extracts the necessary parameters, creates the image definitions with the Azure CLI
+# and waits for their creation to complete.
 
 set -euo pipefail
 
@@ -19,20 +18,25 @@ if ! [ -f "$variables_file" ]; then
   exit 1
 fi
 
+# Extracts the value of a variable from the variables_file, e.g. get_var graphdb_version
+get_var() {
+  grep -E "^[[:space:]]*$1[[:space:]]*=" "$variables_file" | cut -d '"' -f 2 || true
+}
+
 # Extracts required variables from the variables_file
-gallery_subscription_id=$(grep 'gallery_subscription_id' "$variables_file" | cut -d '"' -f 2)
+gallery_subscription_id=$(get_var gallery_subscription_id)
 echo "Subscription ID: $gallery_subscription_id"
 
-gallery_image_definition=$(grep 'gallery_image_definition' "$variables_file" | cut -d '"' -f 2)
-echo "Image definition name: $gallery_image_definition"
+gallery_image_definition=$(get_var gallery_image_definition)
+echo "Image definition name (x86-64): $gallery_image_definition"
 
-graphdb_version=$(grep 'graphdb_version' "$variables_file" | cut -d '"' -f 2)
+graphdb_version=$(get_var graphdb_version)
 echo "GraphDB version: $graphdb_version"
 
-gallery_resource_group=$(grep 'gallery_resource_group' "$variables_file" | cut -d '"' -f 2)
+gallery_resource_group=$(get_var gallery_resource_group)
 echo "Resource group: $gallery_resource_group"
 
-gallery_name=$(grep 'gallery_name' "$variables_file" | cut -d '"' -f 2)
+gallery_name=$(get_var gallery_name)
 echo "Gallery: $gallery_name"
 
 # Checks if any of the required variables is empty
@@ -41,33 +45,57 @@ if [ -z "$gallery_image_definition" ] || [ -z "$graphdb_version" ] || [ -z "$gal
   exit 1
 fi
 
-# Constructs the az sig image-definition create command
-az_command="az sig image-definition create \
-     --subscription \"$gallery_subscription_id\" \
-     --resource-group \"$gallery_resource_group\" \
-     --gallery-name \"$gallery_name\" \
-     --gallery-image-definition \"$gallery_image_definition\" \
-     --publisher Ontotext \
-     --offer GraphDB \
-     --sku \"$graphdb_version\" \
-     --os-type Linux \
-     --hyper-v-generation v2 \
-     --minimum-cpu-core 4 \
-     --maximum-cpu-core 64 \
-     --minimum-memory 4 \
-     --maximum-memory 128 "
+# Optional, defaults to <graphdb_version>-arm64 same as in the Packer configuration
+gallery_image_definition_arm64=$(get_var gallery_image_definition_arm64)
+gallery_image_definition_arm64=${gallery_image_definition_arm64:-"${graphdb_version}-arm64"}
+echo "Image definition name (arm64): $gallery_image_definition_arm64"
 
-echo "Extracted variables and constructed Azure CLI command:"
-echo "$az_command"
+# Creates a SIG image definition for the given architecture and waits for its creation
+# Arguments: <image definition name> <architecture: x64 or Arm64> <sku>
+create_image_definition() {
+  local image_definition=$1
+  local architecture=$2
+  local sku=$3
 
-echo "Creating SIG image definition"
-eval "$az_command"
+  # Azure rejects a repeated create that changes the definition's settings, e.g. definitions created before
+  # Trusted Launch support was added, so existing definitions are left as they are
+  if az sig image-definition show \
+    --subscription "$gallery_subscription_id" \
+    --resource-group "$gallery_resource_group" \
+    --gallery-name "$gallery_name" \
+    --gallery-image-definition "$image_definition" >/dev/null 2>&1; then
+    echo "SIG image definition $image_definition already exists, skipping"
+    return
+  fi
 
-echo "Waiting for the SIG image definition creation to complete"
-az sig image-definition wait \
-       --subscription "$gallery_subscription_id" \
-       --resource-group "$gallery_resource_group" \
-       --gallery-name "$gallery_name" \
-       --gallery-image-definition "$gallery_image_definition" \
-       --created
-echo "SUCCESS: SIG image definition created"
+  echo "Creating SIG image definition $image_definition ($architecture)"
+  az sig image-definition create \
+    --subscription "$gallery_subscription_id" \
+    --resource-group "$gallery_resource_group" \
+    --gallery-name "$gallery_name" \
+    --gallery-image-definition "$image_definition" \
+    --publisher Ontotext \
+    --offer GraphDB \
+    --sku "$sku" \
+    --os-type Linux \
+    --architecture "$architecture" \
+    --hyper-v-generation V2 \
+    --features SecurityType=TrustedLaunchSupported \
+    --minimum-cpu-core 4 \
+    --maximum-cpu-core 64 \
+    --minimum-memory 4 \
+    --maximum-memory 128
+
+  echo "Waiting for the SIG image definition $image_definition creation to complete"
+  az sig image-definition wait \
+    --subscription "$gallery_subscription_id" \
+    --resource-group "$gallery_resource_group" \
+    --gallery-name "$gallery_name" \
+    --gallery-image-definition "$image_definition" \
+    --created
+  echo "SUCCESS: SIG image definition $image_definition created"
+}
+
+create_image_definition "$gallery_image_definition" x64 "$graphdb_version"
+# The publisher/offer/sku combination must be unique within the gallery
+create_image_definition "$gallery_image_definition_arm64" Arm64 "${graphdb_version}-arm64"

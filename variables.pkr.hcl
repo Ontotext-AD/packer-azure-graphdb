@@ -66,7 +66,7 @@ variable build_location {
 }
 
 variable build_temp_resource_group_name {
-  description = "Name of the temporary resource group created by Packer during the build. The default is a random generated name."
+  description = "Name of the temporary resource group created by Packer during the build. The arm64 build appends \"-arm64\" to it. The default is a random generated name."
   type        = string
   default     = null
 }
@@ -82,11 +82,16 @@ variable build_allowed_inbound_ip_addresses {
   type        = list(string)
 }
 
-// Note: Architecture specific
 variable build_vm_size {
-  description = "Size of the VM used for building"
+  description = "Size of the VM used for building the x86-64 image"
   type        = string
   default     = "Standard_B1ls"
+}
+
+variable build_vm_size_arm64 {
+  description = "Size of the VM used for building the arm64 image. Must be an Arm64 based VM size."
+  type        = string
+  default     = "Standard_D2ps_v6"
 }
 
 variable build_os_type {
@@ -117,7 +122,6 @@ variable "build_breakpoint_enabled" {
 # Base image variables #
 ########################
 
-// Note: Architecture specific
 variable base_image_offer {
   description = "Name of the publisher's offer to use for your base image"
   type        = string
@@ -130,11 +134,16 @@ variable base_image_publisher {
   default     = "canonical"
 }
 
-// Note: Architecture specific
 variable base_image_sku {
-  description = "SKU of the image offer to use for your base image (Azure Marketplace Images only)."
+  description = "SKU of the image offer to use for your x86-64 base image (Azure Marketplace Images only)."
   type        = string
   default     = "server"
+}
+
+variable base_image_sku_arm64 {
+  description = "SKU of the image offer to use for your arm64 base image (Azure Marketplace Images only)."
+  type        = string
+  default     = "server-arm64"
 }
 
 ########################################
@@ -156,10 +165,15 @@ variable gallery_name {
   type        = string
 }
 
-// Note: Architecture specific
 variable gallery_image_definition {
-  description = "Name of the gallery definition for the built images of particular GraphDB version"
+  description = "Name of the gallery definition for the built x86-64 images of particular GraphDB version"
   type        = string
+}
+
+variable gallery_image_definition_arm64 {
+  description = "Name of the gallery definition for the built arm64 images of particular GraphDB version. Defaults to <graphdb_version>-arm64"
+  type        = string
+  default     = null
 }
 
 variable gallery_image_replication_regions {
@@ -185,7 +199,7 @@ variable gallery_image_version_exclude_from_latest {
 ######################
 
 variable "manifest_path" {
-  description = "Path to the manifest post-processor output"
+  description = "Path to the manifest post-processor output. The build name is appended to it, e.g. manifest-ubuntu-x86-64.json and manifest-ubuntu-arm64.json"
   type        = string
   default     = "manifest.json"
 }
