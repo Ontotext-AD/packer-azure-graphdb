@@ -2,10 +2,33 @@
 
 All notable changes to the Packer template for creating GraphDB Azure VM images will be documented in this file.
 
+## 3.0.0
+
+### Breaking changes
+
+- A plain `packer build` now builds both an x86-64 and an arm64 image. Each architecture is a separate build (`azure-arm.ubuntu-x86-64` and `azure-arm.ubuntu-arm64`)
+- The manifest post-processor now writes one file per build: `manifest_path` with the build name appended (e.g. `manifest-ubuntu-x86-64.json` and `manifest-ubuntu-arm64.json`). Parallel builds writing to a single file overwrite each other's entries
+
+### Changes
+
+- Added variables for the arm64 build: `build_vm_size_arm64` (default `Standard_D2ps_v6`), `base_image_sku_arm64` (default `server-arm64`) and `gallery_image_definition_arm64` (default `<graphdb_version>-arm64`)
+- [create_image_definition.sh](create_image_definition.sh) now creates both the x86-64 and arm64 image definitions with Trusted Launch support (`SecurityType=TrustedLaunchSupported`) and skips definitions that already exist
+- The arm64 image is published directly to the gallery without an intermediate managed image, since Azure managed images don't support Arm64. Its manifest has no `ManagedImageName`, `ManagedImageId`, `ManagedImageResourceGroupName` or `ManagedImageLocation`. `ManagedImageSharedImageGalleryId` (the gallery image version ID) is present for both architectures, so use it to look up the published image
+- The arm64 build appends `-arm64` to `build_temp_resource_group_name` so the parallel builds don't share a temporary resource group
+- The deprovision step passes its environment variables as `sudo` arguments instead of using `sudo -E`, which `sudo-rs` ignores
+
+### Upgrading from 2.x
+
+1. Create the arm64 image definition by running `./create_image_definition.sh`. It skips the definitions that already exist.
+2. Make sure the subscription has Arm64 vCPU quota (Dpsv6 family by default) in `build_location`: `az vm list-usage --location <build_location> -o table`
+3. If you read the manifest file, read `manifest-ubuntu-x86-64.json` and `manifest-ubuntu-arm64.json` instead of `manifest.json`
+
+To keep building only the x86-64 image, skip steps 1 and 2 and run `packer build -only="azure-arm.ubuntu-x86-64" -var-file="variables.pkrvars.hcl" .`
+
 ## 2.1.0
 
 - Updated the GraphDB cluster proxy service to use an env file similar to the main GraphDB service
-- Added manifest post-processor to create a manifest JSON with the AMI IDs
+- Added manifest post-processor to create a manifest JSON with the gallery image version IDs
 - Renamed the pkr.hcl files to follow a naming convention closer to Terraform
 - Added retry count variable for the build provisioner
 - Added a security hardening script that disables modules susceptible to attacks (copy fail, dirty flag)

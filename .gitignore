@@ -19,5 +19,5 @@ crash.log
 .idea/
 
 # Build artifacts
-manifest.json
+manifest*.json
 build.log
